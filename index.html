@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#050f24">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>StockOS Pro — Admin Control Center</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        /* =========================================================
+           admin-style-1-a: PREMIUM GLASSMORPHISM & MOBILE-FIRST UI
+        ========================================================= */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
+            background: radial-gradient(circle at top, #10254c 0%, #061126 52%, #020712 100%);
+            color: #ffffff;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow-x: hidden;
+            overscroll-behavior-y: none;
+        }
+
+        .admin-card-1-b {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.04) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+        }
+
+        .admin-sub-1-c {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.11);
+        }
+
+        /* Quarter-screen compact payment approval card */
+        .admin-quarter-card-1-d {
+            background: linear-gradient(160deg, rgba(251, 191, 36, 0.14) 0%, rgba(15, 23, 42, 0.86) 65%);
+            border: 1px solid rgba(253, 224, 71, 0.35);
+            min-height: 185px;
+        }
+
+        .admin-input-1-e {
+            background: rgba(0, 0, 0, 0.38);
+            border: 1px solid rgba(255, 255, 255, 0.20);
+            color: #ffffff;
+            outline: none;
+        }
+
+        .admin-input-1-e::placeholder {
+            color: rgba(255, 255, 255, 0.48);
+        }
+
+        .admin-input-1-e:focus {
+            border-color: #fde047;
+            box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.22);
+        }
+
+        .admin-popup-1-f {
+            background: #0a1b36 !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.22) !important;
+            border-radius: 20px !important;
+        }
+
+        .admin-nav-btn-1-g {
+            color: rgba(255, 255, 255, 0.58);
+            transition: all 0.2s ease;
+        }
+
+        .admin-nav-btn-1-g.active {
+            color: #fde047;
+            background: rgba(253, 224, 71, 0.15);
+        }
+
+        .admin-safe-bottom-1-h {
+            padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
+        }
+    </style>
+</head>
+<body class="pb-20">
+
+    <!-- =========================================================================
+         admin-offline-0-a: STRICT OFFLINE BANNER (NO LAYOUT BREAK)
+    ========================================================================== -->
+    <div id="admin-offline-banner-0-a" class="hidden sticky top-12 z-50 px-3 py-2 bg-red-600/95 border-b border-red-300/40 text-white flex items-center justify-between gap-2 text-[11px] font-black">
+        <span>⚠️ No Internet Connection — Admin sync paused.</span>
+        <button type="button" onclick="adminCheckNetworkAlert(true)" class="px-2 py-0.5 rounded bg-white text-red-700 text-[10px] shrink-0">Retry</button>
+    </div>
+
+    <!-- =========================================================================
+         admin-header-1-a: SLIM TOP HEADER ONLY
+    ========================================================================== -->
+    <header class="sticky top-0 z-40 h-12 px-3 bg-[#050f24]/92 backdrop-blur-md border-b border-white/12 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-full bg-amber-400/20 border border-amber-300/60 flex items-center justify-center shrink-0">
+                <span class="text-xs">🛡️</span>
+            </div>
+            <div class="min-w-0 leading-none">
+                <h1 class="text-xs font-black text-amber-300 truncate">StockOS Pro • Admin</h1>
+                <p id="admin-header-status-1-b" class="text-[9px] text-white/70 truncate mt-0.5">Locked • PIN & Google Auth</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+            <span id="admin-net-pill-1-c" class="px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/35 text-emerald-300 text-[9px] font-black">ONLINE</span>
+            <button type="button" id="admin-lock-btn-1-d" onclick="adminLockToggle()" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black">Unlock</button>
+        </div>
+    </header>
+
+    <!-- =========================================================================
+         admin-auth-2-a: ADMIN GATE (PIN + GOOGLE AUTH)
+    ========================================================================== -->
+    <section id="admin-auth-screen-2-a" class="px-3 pt-6 pb-8 max-w-md mx-auto">
+        <div class="admin-card-1-b rounded-3xl p-4 space-y-3">
+            <div>
+                <h2 class="text-sm font-black text-amber-300">Admin Control Center</h2>
+                <p class="text-[10px] text-white/65">Approve Agents, Hierarchy, ৳300 Cards, Withdraws & Broadcasts</p>
+            </div>
+            <input type="password" id="admin-pin-input-2-b" placeholder="Admin Passcode (default: admin@2026)" class="w-full px-3 py-2.5 rounded-xl admin-input-1-e text-xs font-mono font-bold">
+            <button type="button" onclick="adminUnlockSubmit()" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">
+                🔓 Enter Admin Panel (Google Sync)
+            </button>
+            <p class="text-[10px] text-white/50 text-center">Signs into Firebase Auth so Realtime DB rules allow read/write.</p>
+        </div>
+    </section>
+
+    <!-- =========================================================================
+         admin-main-3-a: PURE TAB WORKSPACE
+    ========================================================================== -->
+    <main id="admin-main-workspace-3-a" class="hidden px-3 pt-3 max-w-md mx-auto space-y-3">
+
+        <!-- TAB 1: OVERVIEW & HIERARCHY (AGENTS + MANAGERS COUNT) -->
+        <section id="admin-tab-overview-3-b" class="space-y-3">
+            <div class="grid grid-cols-4 gap-1.5">
+                <div class="admin-card-1-b rounded-2xl p-2 text-center">
+                    <p class="text-[8px] text-emerald-200 uppercase font-bold">Agents</p>
+                    <p id="admin-kpi-agents-3-c" class="text-sm font-mono font-black text-emerald-300 mt-0.5">0</p>
+                </div>
+                <div class="admin-card-1-b rounded-2xl p-2 text-center">
+                    <p class="text-[8px] text-sky-200 uppercase font-bold">Managers</p>
+                    <p id="admin-kpi-managers-3-d" class="text-sm font-mono font-black text-sky-300 mt-0.5">0</p>
+                </div>
+                <div class="admin-card-1-b rounded-2xl p-2 text-center">
+                    <p class="text-[8px] text-amber-200 uppercase font-bold">৳300 Req</p>
+                    <p id="admin-kpi-pay-3-e" class="text-sm font-mono font-black text-amber-300 mt-0.5">0</p>
+                </div>
+                <div class="admin-card-1-b rounded-2xl p-2 text-center">
+                    <p class="text-[8px] text-rose-200 uppercase font-bold">Withdraw</p>
+                    <p id="admin-kpi-wd-3-f" class="text-sm font-mono font-black text-rose-300 mt-0.5">0</p>
+                </div>
+            </div>
+
+            <div class="admin-card-1-b rounded-3xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-xs font-black uppercase text-yellow-200">🌳 Agent & Manager Hierarchy</h2>
+                        <p class="text-[10px] text-white/65">Tap any agent to view linked managers & territory</p>
+                    </div>
+                    <input type="text" id="admin-hier-search-3-g" oninput="adminRenderHierarchy()" placeholder="Filter..." class="w-28 px-2.5 py-1.5 rounded-xl admin-input-1-e text-[11px]">
+                </div>
+                <div id="admin-hier-list-3-h" class="space-y-2">
+                    <p class="text-center text-xs text-white/60 py-6">No agents synced yet.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: AGENT SIGN-UP & QUICK APPROVAL HUB -->
+        <section id="admin-tab-agents-4-a" class="hidden space-y-2.5">
+            <div class="admin-card-1-b rounded-2xl p-3 flex items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-xs font-black uppercase text-emerald-200">✅ Agent Approval Hub</h2>
+                    <p class="text-[10px] text-white/65">Approve, Deny, or Cancel pending agent accounts</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="adminApproveAllPendingAgents()" class="px-2.5 py-1 rounded-xl bg-emerald-400 text-slate-950 text-[10px] font-black">Approve All</button>
+                    <span id="admin-agent-req-badge-4-b" class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">0</span>
+                </div>
+            </div>
+
+            <!-- Filter Bar inside Approval Hub -->
+            <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" id="admin-filter-pending" onclick="adminSetSignupFilter('pending')" class="py-1.5 rounded-xl bg-amber-400 text-slate-950 text-[10px] font-black">Pending</button>
+                <button type="button" id="admin-filter-approved" onclick="adminSetSignupFilter('approved')" class="py-1.5 rounded-xl bg-white/10 text-white text-[10px] font-black">Approved</button>
+                <button type="button" id="admin-filter-all" onclick="adminSetSignupFilter('all')" class="py-1.5 rounded-xl bg-white/10 text-white text-[10px] font-black">All</button>
+            </div>
+
+            <div id="admin-agent-req-list-4-c" class="space-y-2">
+                <p class="text-center text-xs text-white/60 py-8">No agent sign-up requests.</p>
+            </div>
+        </section>
+
+        <!-- TAB 3: MANAGER ৳300 PAYMENT CARDS (QUARTER-SCREEN CARDS) -->
+        <section id="admin-tab-payments-5-a" class="hidden space-y-2.5">
+            <div class="admin-card-1-b rounded-2xl p-3 flex items-center justify-between">
+                <div>
+                    <h2 class="text-xs font-black uppercase text-amber-200">💳 Manager ৳300 Payments</h2>
+                    <p class="text-[10px] text-white/65">Approving adds 30 days & auto-credits ৳50 to Agent</p>
+                </div>
+                <span id="admin-pay-badge-5-b" class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">0</span>
+            </div>
+            <div id="admin-pay-cards-5-c" class="grid grid-cols-1 gap-2.5">
+                <p class="text-center text-xs text-white/60 py-8">No monthly payment requests.</p>
+            </div>
+        </section>
+
+        <!-- TAB 4: AGENT WITHDRAW REQUESTS -->
+        <section id="admin-tab-withdraws-6-a" class="hidden space-y-2.5">
+            <div class="admin-card-1-b rounded-2xl p-3 flex items-center justify-between">
+                <div>
+                    <h2 class="text-xs font-black uppercase text-rose-200">💸 Agent Withdraw Requests</h2>
+                    <p class="text-[10px] text-white/65">Clear monthly or partial balances</p>
+                </div>
+                <span id="admin-wd-badge-6-b" class="px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">0</span>
+            </div>
+            <div id="admin-wd-list-6-c" class="space-y-2">
+                <p class="text-center text-xs text-white/60 py-8">No withdraw requests.</p>
+            </div>
+        </section>
+
+        <!-- TAB 5: CONFIG, COUNTER (LIVE/MANUAL) & BROADCAST BELL -->
+        <section id="admin-tab-config-7-a" class="hidden space-y-3">
+            <!-- Live Payment Number -->
+            <div class="admin-card-1-b rounded-3xl p-3.5 space-y-2.5">
+                <h2 class="text-xs font-black uppercase text-yellow-200">📲 Live Payment Receiver Number</h2>
+                <div class="flex items-center gap-2">
+                    <input type="tel" id="admin-pay-number-input-7-b" placeholder="017XXXXXXXX" class="flex-1 min-w-0 px-3 py-2 rounded-xl admin-input-1-e text-xs font-mono font-black">
+                    <button type="button" onclick="adminSavePaymentNumber()" class="px-3 py-2 rounded-xl bg-emerald-400 text-slate-950 font-black text-xs shrink-0">Save</button>
+                </div>
+            </div>
+
+            <!-- Agent Counter Mode (Real-Time vs Manual) -->
+            <div class="admin-card-1-b rounded-3xl p-3.5 space-y-2.5">
+                <h2 class="text-xs font-black uppercase text-sky-200">🌐 Agent Network Counter (Live / Manual)</h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="admin-counter-mode-7-c" class="px-3 py-2 rounded-xl admin-input-1-e text-xs font-bold">
+                        <option value="realtime">Real-Time (Auto)</option>
+                        <option value="manual">Manual (Custom)</option>
+                    </select>
+                    <input type="number" id="admin-counter-manual-7-d" min="0" placeholder="Manual count" class="px-3 py-2 rounded-xl admin-input-1-e text-xs font-mono font-black">
+                </div>
+                <input type="text" id="admin-counter-label-7-e" placeholder="Label (e.g. Active Users / Live Agents)" class="w-full px-3 py-2 rounded-xl admin-input-1-e text-xs">
+                <button type="button" onclick="adminSaveCounterConfig()" class="w-full py-2.5 rounded-xl bg-sky-400 text-slate-950 font-black text-xs">
+                    ⚡ Update Agent Counter
+                </button>
+            </div>
+
+            <!-- Broadcast SMS / Notification Bell -->
+            <div class="admin-card-1-b rounded-3xl p-3.5 space-y-2.5">
+                <h2 class="text-xs font-black uppercase text-amber-200">🔔 Send Notice to Agent Bell</h2>
+                <input type="text" id="admin-notif-title-7-f" placeholder="Notice Title" class="w-full px-3 py-2 rounded-xl admin-input-1-e text-xs font-bold">
+                <textarea id="admin-notif-msg-7-g" rows="3" placeholder="Write SMS / announcement for all agents..." class="w-full px-3 py-2 rounded-xl admin-input-1-e text-xs"></textarea>
+                <button type="button" onclick="adminSendAgentNotification()" class="w-full py-2.5 rounded-xl bg-yellow-400 text-slate-950 font-black text-xs">
+                    📣 Broadcast Notification
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- =========================================================================
+         admin-nav-8-a: BOTTOM NAVIGATION BAR (WITH APPROVAL BADGE)
+    ========================================================================== -->
+    <nav id="admin-bottom-nav-8-a" class="admin-safe-bottom-1-h fixed bottom-0 inset-x-0 z-40 h-16 bg-[#050f24]/95 backdrop-blur-md border-t border-white/12 px-2 py-1.5 grid grid-cols-5 gap-1">
+        <button type="button" id="admin-nav-btn-overview" onclick="adminSwitchTab('overview')" class="admin-nav-btn-1-g active rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-black">
+            <span class="text-base leading-none">🌳</span>
+            <span>Tree</span>
+        </button>
+        <button type="button" id="admin-nav-btn-agents" onclick="adminSwitchTab('agents')" class="relative admin-nav-btn-1-g rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-black">
+            <span id="admin-nav-pending-dot-8-b" class="hidden absolute top-1 right-2 min-w-[15px] h-3.5 px-1 rounded-full bg-emerald-400 text-slate-950 text-[8px] font-black flex items-center justify-center">0</span>
+            <span class="text-base leading-none">✅</span>
+            <span>Approve</span>
+        </button>
+        <button type="button" id="admin-nav-btn-payments" onclick="adminSwitchTab('payments')" class="admin-nav-btn-1-g rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-black">
+            <span class="text-base leading-none">💳</span>
+            <span>৳300</span>
+        </button>
+        <button type="button" id="admin-nav-btn-withdraws" onclick="adminSwitchTab('withdraws')" class="admin-nav-btn-1-g rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-black">
+            <span class="text-base leading-none">💸</span>
+            <span>Payouts</span>
+        </button>
+        <button type="button" id="admin-nav-btn-config" onclick="adminSwitchTab('config')" class="admin-nav-btn-1-g rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-black">
+            <span class="text-base leading-none">⚙️</span>
+            <span>Config</span>
+        </button>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import {
+            getAuth,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signInWithRedirect,
+            getRedirectResult,
+            onAuthStateChanged
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import {
+            getDatabase,
+            ref,
+            set,
+            get,
+            update,
+            push,
+            onValue,
+            off
+        } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+
+
+        // =========================================================================
+        // firebase-1-a: FIREBASE CORE CONFIG (SYNCED WITH AGENT PANEL)
+        // =========================================================================
+        const ADMIN_AUTHORIZED_DOMAINS = [
+            'ashrafulbidi9-hub.github.io',
+            'stockos-38422.firebaseapp.com',
+            'stockos-38422.web.app',
+            'localhost'
+        ];
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAgswmjeQ4f9kz6fwghS00W_ROYQy-72XI",
+            authDomain: "stockos-38422.firebaseapp.com",
+            databaseURL: "https://stockos-38422-default-rtdb.firebaseio.com",
+            projectId: "stockos-38422",
+            storageBucket: "stockos-38422.firebasestorage.app",
+            messagingSenderId: "559965472909",
+            appId: "1:559965472909:web:8099fc415a2930f80d3ac4",
+            measurementId: "G-FMGWLXSPCL"
+        };
+
+
+
+        const ADMIN_PASSCODE = 'admin@2026';
+        const MONTHLY_PLAN_MS = 30 * 24 * 60 * 60 * 1000;
+        const AGENT_RENEWAL_BONUS_BDT = 50;
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const googleProvider = new GoogleAuthProvider();
+        googleProvider.setCustomParameters({ prompt: 'select_account' });
+        const db = getDatabase(app);
+
+
+
+        // =========================================================================
+        // admin-state-2-a: CENTRALIZED GLOBAL APPSTATE
+        // =========================================================================
+        window.AppState = {
+            unlocked: false,
+            pendingPinUnlock: false,
+            submittingAuth: false,
+            activeTab: 'overview',
+            signupFilter: 'pending',
+            hierarchyAgents: {},
+            agentAgentsRoot: {},
+            agentSignupRequests: {},
+            monthlyPayments: {},
+            withdrawRequests: {},
+            expandedAgents: {},
+            activeListeners: {},
+            lastOfflineAlertTs: 0,
+            authUser: null
+        };
+
+
+
+        function esc(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+
+
+        function fmtBdt(n) {
+            return Number(n || 0).toFixed(2);
+        }
+
+
+
+        function showFirebaseError(title, err) {
+            const code = err?.code ? `[${err.code}] ` : '';
+            const msg = err?.message || 'Firebase operation failed.';
+            Swal.fire({
+                icon: 'error',
+                title: title || 'Error',
+                text: `${code}${msg}`,
+                customClass: { popup: 'admin-popup-1-f' }
+            });
+        }
+
+
+
+        function isLocalOrNonHttpsContext() {
+            const proto = String(window.location?.protocol || '').toLowerCase();
+            const host = String(window.location?.hostname || '').toLowerCase();
+            const isLocalFile = proto === 'file:';
+            const isLocalhost = host === 'localhost' || host === '127.0.0.1';
+            return isLocalFile || (proto !== 'https:' && !isLocalhost);
+        }
+
+
+
+        // =========================================================================
+        // net-1-z: STRICT ONLINE/OFFLINE & AUTH GUARD
+        // =========================================================================
+        function isOnlineNow() {
+            return typeof navigator === 'undefined' ? true : Boolean(navigator.onLine);
+        }
+
+
+
+        function syncNetworkUi() {
+            const online = isOnlineNow();
+            document.getElementById('admin-offline-banner-0-a')?.classList.toggle('hidden', online);
+            const pill = document.getElementById('admin-net-pill-1-c');
+            if (pill) {
+                pill.innerText = online ? 'ONLINE' : 'OFFLINE';
+                pill.className = online
+                    ? 'px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/35 text-emerald-300 text-[9px] font-black'
+                    : 'px-2 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-black';
+            }
+        }
+
+
+
+        window.adminCheckNetworkAlert = function(force = false) {
+            syncNetworkUi();
+            if (isOnlineNow()) return true;
+            const now = Date.now();
+            if (!force && now - window.AppState.lastOfflineAlertTs < 12000) return false;
+            window.AppState.lastOfflineAlertTs = now;
+            if (!Swal.isVisible()) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'No Internet Connection',
+                    text: 'ইন্টারনেট সংযোগ নেই। সংযোগ চালু না হওয়া পর্যন্ত অ্যাডমিন সিঙ্ক কাজ করবে না।',
+                    customClass: { popup: 'admin-popup-1-f' }
+                });
+            }
+            return false;
+        };
+
+
+
+        async function ensureAdminAuthReady() {
+            if (!adminCheckNetworkAlert(true) || window.AppState.submittingAuth) return false;
+            if (auth.currentUser) {
+                window.AppState.authUser = auth.currentUser;
+                return true;
+            }
+
+            if (isLocalOrNonHttpsContext()) {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Hosted HTTPS Link Required',
+                    html: 'ফোনের আসল Google Sign-In চালু করতে অ্যাপটি <strong>https://</strong> ডোমেইনে (<strong>ashrafulbidi9-hub.github.io</strong>) খুলুন।',
+                    customClass: { popup: 'admin-popup-1-f' }
+                });
+                return false;
+            }
+
+            window.AppState.submittingAuth = true;
+            try {
+                const cred = await signInWithPopup(auth, googleProvider);
+                if (cred?.user) {
+                    window.AppState.authUser = cred.user;
+                    return true;
+                }
+                return false;
+            } catch (err) {
+                const code = String(err?.code || '');
+                if (
+                    code === 'auth/popup-blocked' ||
+                    code === 'auth/operation-not-supported-in-this-environment' ||
+                    code === 'auth/cancelled-popup-request' ||
+                    code === 'auth/argument-error'
+                ) {
+                    try { localStorage.setItem('stockos_admin_pending_unlock', '1'); } catch (e) {}
+                    await signInWithRedirect(auth, googleProvider);
+                    return false;
+                }
+                if (code === 'auth/popup-closed-by-user') return false;
+                showFirebaseError('Google Auth Required', err);
+                return false;
+            } finally {
+                window.AppState.submittingAuth = false;
+            }
+        }
+
+
+
+        // =========================================================================
+        // firebase-2-b: LAZY & ISOLATED LISTENER MANAGER
+        // =========================================================================
+        function detachAllListeners() {
+            Object.values(window.AppState.activeListeners).forEach(entry => {
+                try { off(entry.pRef, 'value', entry.cb); } catch (e) {}
+            });
+            window.AppState.activeListeners = {};
+        }
+
+
+
+        function attachStream(key, dbRef, cb, onError) {
+            if (window.AppState.activeListeners[key]) return;
+            try {
+                onValue(dbRef, cb, (err) => {
+                    console.warn('Admin listener error:', key, err);
+                    if (typeof onError === 'function') onError(err);
+                });
+                window.AppState.activeListeners[key] = { pRef: dbRef, cb };
+            } catch (e) {}
+        }
+
+
+
+        function startAdminStreams() {
+            detachAllListeners();
+
+            attachStream('hier_agents', ref(db, 'admin_panel_hierarchy/agents'), (snap) => {
+                window.AppState.hierarchyAgents = snap.exists() ? (snap.val() || {}) : {};
+                adminRenderKpis();
+                adminRenderHierarchy();
+            }, (err) => showFirebaseError('Hierarchy Sync Failed', err));
+
+            attachStream('agents_root', ref(db, 'stockos_pro/agents'), (snap) => {
+                window.AppState.agentAgentsRoot = snap.exists() ? (snap.val() || {}) : {};
+                adminRenderKpis();
+                adminRenderHierarchy();
+            });
+
+            attachStream('agent_signups', ref(db, 'admin_panel_requests/agent_signup_requests'), (snap) => {
+                window.AppState.agentSignupRequests = snap.exists() ? (snap.val() || {}) : {};
+                adminRenderKpis();
+                adminRenderAgentSignups();
+            }, (err) => showFirebaseError('Agent Requests Sync Failed', err));
+
+            attachStream('monthly_payments', ref(db, 'admin_panel_requests/monthly_plan_requests'), (snap) => {
+                window.AppState.monthlyPayments = snap.exists() ? (snap.val() || {}) : {};
+                adminRenderKpis();
+                adminRenderPaymentCards();
+            });
+
+            attachStream('withdraws', ref(db, 'admin_panel_requests/agent_withdraw_requests'), (snap) => {
+                window.AppState.withdrawRequests = snap.exists() ? (snap.val() || {}) : {};
+                adminRenderKpis();
+                adminRenderWithdraws();
+            });
+
+            attachStream('payment_num', ref(db, 'system_config/monthly_plan_payment'), (snap) => {
+                const v = snap.val() || {};
+                const inp = document.getElementById('admin-pay-number-input-7-b');
+                if (inp && v.number && document.activeElement !== inp) inp.value = String(v.number);
+            });
+
+            attachStream('counter_cfg', ref(db, 'system_config/agent_counter_mode'), (snap) => {
+                const v = snap.val() || {};
+                const m = document.getElementById('admin-counter-mode-7-c');
+                const c = document.getElementById('admin-counter-manual-7-d');
+                const l = document.getElementById('admin-counter-label-7-e');
+                if (m && v.mode && document.activeElement !== m) m.value = String(v.mode);
+                if (c && v.manualCount !== undefined && document.activeElement !== c) c.value = String(v.manualCount);
+                if (l && v.label && document.activeElement !== l) l.value = String(v.label);
+            });
+        }
+
+
+
+        // =========================================================================
+        // admin-auth-3-a: GATE & TAB SWITCHER
+        // =========================================================================
+        function openUnlockedWorkspace() {
+            try { localStorage.removeItem('stockos_admin_pending_unlock'); } catch (e) {}
+            window.AppState.unlocked = true;
+            document.getElementById('admin-header-status-1-b').innerText =
+                `Unlocked • ${auth.currentUser?.email || 'Live Sync'}`;
+            document.getElementById('admin-lock-btn-1-d').innerText = 'Lock';
+            document.getElementById('admin-auth-screen-2-a')?.classList.add('hidden');
+            document.getElementById('admin-main-workspace-3-a')?.classList.remove('hidden');
+            startAdminStreams();
+            adminSwitchTab(window.AppState.activeTab || 'overview');
+        }
+
+
+
+        window.adminUnlockSubmit = async function() {
+            const pass = String(document.getElementById('admin-pin-input-2-b')?.value || '').trim();
+            if (pass !== ADMIN_PASSCODE) {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Invalid Passcode',
+                    text: 'Admin passcode is incorrect.',
+                    customClass: { popup: 'admin-popup-1-f' }
+                });
+                return;
+            }
+
+            const okAuth = await ensureAdminAuthReady();
+            if (!okAuth) return;
+            openUnlockedWorkspace();
+        };
+
+
+
+        window.adminLockToggle = function() {
+            if (!window.AppState.unlocked) {
+                document.getElementById('admin-auth-screen-2-a')?.classList.remove('hidden');
+                document.getElementById('admin-main-workspace-3-a')?.classList.add('hidden');
+                return;
+            }
+            detachAllListeners();
+            window.AppState.unlocked = false;
+            try { localStorage.removeItem('stockos_admin_pending_unlock'); } catch (e) {}
+            document.getElementById('admin-pin-input-2-b').value = '';
+            document.getElementById('admin-header-status-1-b').innerText = 'Locked • PIN & Google Auth';
+            document.getElementById('admin-lock-btn-1-d').innerText = 'Unlock';
+            document.getElementById('admin-main-workspace-3-a')?.classList.add('hidden');
+            document.getElementById('admin-auth-screen-2-a')?.classList.remove('hidden');
+        };
+
+
+
+        window.adminSwitchTab = function(tabName) {
+            if (!window.AppState.unlocked) return;
+            window.AppState.activeTab = tabName;
+            const map = {
+                overview: 'admin-tab-overview-3-b',
+                agents: 'admin-tab-agents-4-a',
+                payments: 'admin-tab-payments-5-a',
+                withdraws: 'admin-tab-withdraws-6-a',
+                config: 'admin-tab-config-7-a'
+            };
+            Object.entries(map).forEach(([k, secId]) => {
+                document.getElementById(secId)?.classList.toggle('hidden', k !== tabName);
+                document.getElementById(`admin-nav-btn-${k}`)?.classList.toggle('active', k === tabName);
+            });
+        };
+
+
+
+        // =========================================================================
+        // admin-render-4-a: KPIs, HIERARCHY & AGENT SIGN-UP APPROVALS
+        // =========================================================================
+        function buildMergedAgentsList() {
+            const hier = window.AppState.hierarchyAgents || {};
+            const root = window.AppState.agentAgentsRoot || {};
+            const ids = new Set([...Object.keys(hier), ...Object.keys(root)]);
+            const out = [];
+
+            ids.forEach(aid => {
+                const h = hier[aid] || {};
+                const r = root[aid] || {};
+                const mgrMap = r.managers || {};
+                const mgrList = Object.values(mgrMap || {});
+                out.push({
+                    agentId: aid,
+                    name: r.name || h.name || 'Agent',
+                    phone: r.phone || h.phone || '',
+                    dpUrl: r.dpUrl || h.dpUrl || '',
+                    locationText: r.locationText || h.locationText || r.area || h.area || 'Bangladesh',
+                    approvalStatus: r.approvalStatus || h.approvalStatus || 'pending',
+                    linkedManagersCount: Math.max(mgrList.length, Number(h.linkedManagersCount || 0)),
+                    managers: mgrList
+                });
+            });
+            return out;
+        }
+
+
+
+        function getSignupEntries() {
+            return Object.entries(window.AppState.agentSignupRequests || {}).map(([reqKey, val]) => {
+                const item = val || {};
+                const agentKey = item.agentId || item.uid || reqKey;
+                return { reqKey, agentKey, ...item };
+            });
+        }
+
+
+
+        function adminRenderKpis() {
+            const agents = buildMergedAgentsList();
+            const totalManagers = agents.reduce((s, a) => s + Number(a.linkedManagersCount || 0), 0);
+            const pendingPay = Object.values(window.AppState.monthlyPayments || {}).filter(p => String(p.status || 'pending').toLowerCase() === 'pending').length;
+            const pendingWd = Object.values(window.AppState.withdrawRequests || {}).filter(w => String(w.status || 'pending').toLowerCase() === 'pending').length;
+            const pendingAgents = getSignupEntries().filter(x => String(x.status || 'pending').toLowerCase() === 'pending').length;
+
+            document.getElementById('admin-kpi-agents-3-c').innerText = String(agents.length);
+            document.getElementById('admin-kpi-managers-3-d').innerText = String(totalManagers);
+            document.getElementById('admin-kpi-pay-3-e').innerText = String(pendingPay);
+            document.getElementById('admin-kpi-wd-3-f').innerText = String(pendingWd);
+
+            const dot = document.getElementById('admin-nav-pending-dot-8-b');
+            if (dot) {
+                if (pendingAgents > 0) {
+                    dot.innerText = pendingAgents > 99 ? '99+' : String(pendingAgents);
+                    dot.classList.remove('hidden');
+                } else {
+                    dot.classList.add('hidden');
+                }
+            }
+        }
+
+
+
+        window.adminToggleExpandAgent = function(agentId) {
+            window.AppState.expandedAgents[agentId] = !window.AppState.expandedAgents[agentId];
+            adminRenderHierarchy();
+        };
+
+
+
+        window.adminRenderHierarchy = function() {
+            const listEl = document.getElementById('admin-hier-list-3-h');
+            if (!listEl) return;
+
+            const q = (document.getElementById('admin-hier-search-3-g')?.value || '').trim().toLowerCase();
+            const agents = buildMergedAgentsList().filter(a =>
+                !q ||
+                String(a.name).toLowerCase().includes(q) ||
+                String(a.agentId).toLowerCase().includes(q) ||
+                String(a.locationText).toLowerCase().includes(q)
+            );
+
+            if (!agents.length) {
+                listEl.innerHTML = '<p class="text-center text-xs text-white/60 py-6">No matching agents.</p>';
+                return;
+            }
+
+            listEl.innerHTML = agents.map(a => {
+                const isExp = Boolean(window.AppState.expandedAgents[a.agentId]);
+                const st = String(a.approvalStatus || 'pending').toLowerCase();
+                const stColor = (st === 'approved' || st === 'active') ? 'bg-emerald-400 text-slate-950' : 'bg-amber-400 text-slate-950';
+                const mgrHtml = isExp
+                    ? (a.managers.length
+                        ? `<div class="mt-2 pt-2 border-t border-white/10 space-y-1.5">
+                            ${a.managers.map(m => `
+                                <div class="flex items-center justify-between gap-2 bg-black/25 rounded-xl px-2.5 py-1.5 text-[10px]">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        ${m.dpUrl ? `<img src="${esc(m.dpUrl)}" class="w-6 h-6 rounded-lg object-cover shrink-0">` : `<span class="text-xs">🏬</span>`}
+                                        <span class="font-bold text-white truncate">${esc(m.name || 'Manager')} • ${esc(m.shopName || '')}</span>
+                                    </div>
+                                    <span class="font-mono text-yellow-200 shrink-0">${esc(m.managerId || '')}</span>
+                                </div>
+                            `).join('')}
+                           </div>`
+                        : `<p class="mt-2 text-[10px] text-white/55">No managers linked under this agent yet.</p>`)
+                    : '';
+
+                return `
+                    <div class="admin-sub-1-c rounded-2xl p-2.5">
+                        <div class="flex items-center justify-between gap-2" onclick="adminToggleExpandAgent('${esc(a.agentId)}')">
+                            <div class="flex items-center gap-2.5 min-w-0 cursor-pointer">
+                                ${a.dpUrl
+                                    ? `<img src="${esc(a.dpUrl)}" class="w-10 h-10 rounded-xl object-cover shrink-0">`
+                                    : `<div class="w-10 h-10 rounded-xl bg-emerald-400/20 flex items-center justify-center text-sm shrink-0">🤝</div>`
+                                }
+                                <div class="min-w-0">
+                                    <p class="text-xs font-black text-white truncate">${esc(a.name)}</p>
+                                    <p class="text-[9px] font-mono text-yellow-200 truncate">${esc(a.agentId)} • ${esc(a.phone)}</p>
+                                    <p class="text-[9px] text-white/65 truncate">📍 ${esc(a.locationText)}</p>
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0 space-y-1">
+                                <span class="inline-block px-2 py-0.5 rounded-full bg-sky-400 text-slate-950 text-[9px] font-black">${a.linkedManagersCount} Mgr</span>
+                                <div><span class="inline-block px-1.5 py-0.5 rounded text-[8px] font-black uppercase ${stColor}">${esc(st)}</span></div>
+                            </div>
+                        </div>
+                        ${mgrHtml}
+                    </div>
+                `;
+            }).join('');
+        };
+
+
+
+        window.adminSetSignupFilter = function(mode) {
+            window.AppState.signupFilter = mode;
+            ['pending', 'approved', 'all'].forEach(k => {
+                const btn = document.getElementById(`admin-filter-${k}`);
+                if (!btn) return;
+                btn.className = k === mode
+                    ? 'py-1.5 rounded-xl bg-amber-400 text-slate-950 text-[10px] font-black'
+                    : 'py-1.5 rounded-xl bg-white/10 text-white text-[10px] font-black';
+            });
+            adminRenderAgentSignups();
+        };
+
+
+
+        function adminRenderAgentSignups() {
+            const listEl = document.getElementById('admin-agent-req-list-4-c');
+            const badge = document.getElementById('admin-agent-req-badge-4-b');
+            if (!listEl) return;
+
+            const allList = getSignupEntries()
+                .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
+            const pendingCount = allList.filter(x => String(x.status || 'pending').toLowerCase() === 'pending').length;
+            if (badge) badge.innerText = String(pendingCount);
+
+            const mode = window.AppState.signupFilter || 'pending';
+            const list = allList.filter(x => {
+                const st = String(x.status || 'pending').toLowerCase();
+                if (mode === 'all') return true;
+                return st === mode;
+            });
+
+            if (!list.length) {
+                listEl.innerHTML = `<p class="text-center text-xs text-white/60 py-8">No ${esc(mode)} agent requests.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = list.map(req => {
+                const st = String(req.status || 'pending').toLowerCase();
+                const safeReqKey = esc(req.reqKey);
+                const safeAgentKey = esc(req.agentKey);
+                return `
+                    <div class="admin-sub-1-c rounded-2xl p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                ${req.dpUrl
+                                    ? `<img src="${esc(req.dpUrl)}" class="w-11 h-11 rounded-xl object-cover shrink-0">`
+                                    : `<div class="w-11 h-11 rounded-xl bg-white/10 flex items-center justify-center shrink-0">🤝</div>`
+                                }
+                                <div class="min-w-0">
+                                    <p class="text-xs font-black text-white truncate">${esc(req.name || 'Agent')}</p>
+                                    <p class="text-[10px] font-mono text-yellow-200 truncate">${esc(req.agentCode || req.agentId || req.reqKey)} • ${esc(req.phone || '')}</p>
+                                    <p class="text-[9px] text-white/70 truncate">📍 ${esc(req.locationText || req.area || 'Bangladesh')}</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded text-[9px] font-black uppercase shrink-0 ${st === 'approved' ? 'bg-emerald-400 text-slate-950' : (st === 'pending' ? 'bg-amber-400 text-slate-950' : 'bg-red-600 text-white')}">${esc(st)}</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" onclick="adminDecideAgentSignup('${safeReqKey}','approved','${safeAgentKey}')" class="py-1.5 rounded-xl bg-emerald-400 text-slate-950 text-[10px] font-black">Approve</button>
+                            <button type="button" onclick="adminDecideAgentSignup('${safeReqKey}','denied','${safeAgentKey}')" class="py-1.5 rounded-xl bg-amber-500 text-slate-950 text-[10px] font-black">Deny</button>
+                            <button type="button" onclick="adminDecideAgentSignup('${safeReqKey}','cancelled','${safeAgentKey}')" class="py-1.5 rounded-xl bg-red-600 text-white text-[10px] font-black">Cancel</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+
+
+        window.adminDecideAgentSignup = async function(reqKey, decision, agentKeyOverride = '') {
+            if (!await ensureAdminAuthReady()) return;
+            const reqObj = window.AppState.agentSignupRequests?.[reqKey] || {};
+            const agentKey = String(agentKeyOverride || reqObj.agentId || reqObj.uid || reqKey || '').trim();
+            if (!reqKey || !agentKey) return;
+
+            const nowTs = Date.now();
+            try {
+                await update(ref(db, `admin_panel_requests/agent_signup_requests/${reqKey}`), {
+                    status: decision,
+                    updatedAt: nowTs
+                });
+                await update(ref(db, `stockos_pro/agents/${agentKey}`), {
+                    approvalStatus: decision,
+                    updatedAt: nowTs
+                });
+                await update(ref(db, `admin_panel_hierarchy/agents/${agentKey}`), {
+                    approvalStatus: decision,
+                    updatedAt: nowTs
+                });
+                Swal.fire({ icon: 'success', title: 'Updated', text: `Agent ${agentKey} → ${decision.toUpperCase()}`, timer: 1100, showConfirmButton: false, customClass: { popup: 'admin-popup-1-f' } });
+            } catch (err) {
+                showFirebaseError('Approval Failed', err);
+            }
+        };
+
+
+
+        window.adminApproveAllPendingAgents = async function() {
+            if (!await ensureAdminAuthReady()) return;
+            const pending = getSignupEntries()
+                .filter(x => String(x.status || 'pending').toLowerCase() === 'pending');
+            if (!pending.length) return;
+            const nowTs = Date.now();
+            try {
+                await Promise.all(pending.map(req => Promise.all([
+                    update(ref(db, `admin_panel_requests/agent_signup_requests/${req.reqKey}`), { status: 'approved', updatedAt: nowTs }),
+                    update(ref(db, `stockos_pro/agents/${req.agentKey}`), { approvalStatus: 'approved', updatedAt: nowTs }),
+                    update(ref(db, `admin_panel_hierarchy/agents/${req.agentKey}`), { approvalStatus: 'approved', updatedAt: nowTs })
+                ])));
+                Swal.fire({ icon: 'success', title: 'Approved All', text: `${pending.length} agent accounts approved.`, timer: 1200, showConfirmButton: false, customClass: { popup: 'admin-popup-1-f' } });
+            } catch (err) {
+                showFirebaseError('Approve All Failed', err);
+            }
+        };
+
+
+
+        // =========================================================================
+        // admin-payments-5-a: QUARTER-SCREEN ৳300 CARDS & AUTO ৳50 AGENT BONUS
+        // =========================================================================
+        function adminRenderPaymentCards() {
+            const listEl = document.getElementById('admin-pay-cards-5-c');
+            const badge = document.getElementById('admin-pay-badge-5-b');
+            if (!listEl) return;
+
+            const entries = Object.entries(window.AppState.monthlyPayments || {})
+                .map(([reqKey, val]) => ({ reqKey, ...(val || {}) }))
+                .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
+            const pending = entries.filter(p => String(p.status || 'pending').toLowerCase() === 'pending').length;
+            if (badge) badge.innerText = String(pending);
+
+            if (!entries.length) {
+                listEl.innerHTML = '<p class="text-center text-xs text-white/60 py-8">No monthly payment requests.</p>';
+                return;
+            }
+
+            listEl.innerHTML = entries.map(p => {
+                const st = String(p.status || 'pending').toLowerCase();
+                const rKey = esc(p.requestId || p.reqKey);
+                return `
+                    <div class="admin-quarter-card-1-d rounded-2xl p-3 flex flex-col justify-between gap-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                ${p.managerDpUrl
+                                    ? `<img src="${esc(p.managerDpUrl)}" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-yellow-300/50">`
+                                    : `<div class="w-11 h-11 rounded-xl bg-amber-400/20 flex items-center justify-center shrink-0">🏬</div>`
+                                }
+                                <div class="min-w-0">
+                                    <p class="text-xs font-black text-white truncate">${esc(p.managerName || 'Manager')} <span class="text-[10px] text-yellow-200">(${esc(p.shopName || '')})</span></p>
+                                    <p class="text-[10px] font-mono text-sky-200 truncate">Mgr ID: ${esc(p.managerId || '')}</p>
+                                    <p class="text-[10px] font-mono text-emerald-300 truncate">Agent: ${esc(p.agentId || p.agentReferralCode || '-')}</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded text-[9px] font-black uppercase shrink-0 ${st === 'approved' ? 'bg-emerald-400 text-slate-950' : (st === 'pending' ? 'bg-amber-400 text-slate-950' : 'bg-red-600 text-white')}">${esc(st)}</span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-1.5 text-center bg-black/30 rounded-xl p-2 text-[10px]">
+                            <div>
+                                <p class="text-[8px] text-white/60">Paid To</p>
+                                <p class="font-mono font-bold text-white truncate">${esc(p.paymentReceiverNumber || '-')}</p>
+                            </div>
+                            <div>
+                                <p class="text-[8px] text-white/60">Amount</p>
+                                <p class="font-mono font-black text-emerald-300">৳${Number(p.amountPaid || 300)}</p>
+                            </div>
+                            <div>
+                                <p class="text-[8px] text-white/60">Last 4</p>
+                                <p class="font-mono font-black text-yellow-300 tracking-widest">${esc(p.last4Digits || '----')}</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="adminApproveMonthlyPayment('${rKey}')" class="py-1.5 rounded-xl bg-emerald-400 text-slate-950 text-[10px] font-black">✅ Approve (30d + ৳50)</button>
+                            <button type="button" onclick="adminRejectMonthlyPayment('${rKey}')" class="py-1.5 rounded-xl bg-red-600 text-white text-[10px] font-black">✕ Reject</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+
+
+        window.adminApproveMonthlyPayment = async function(requestId) {
+            if (!await ensureAdminAuthReady()) return;
+            const p = window.AppState.monthlyPayments[requestId];
+            if (!p?.managerId) return;
+
+            const nowTs = Date.now();
+            const expiresAt = nowTs + MONTHLY_PLAN_MS;
+
+            try {
+                const subObj = {
+                    ...p,
+                    status: 'approved',
+                    approvedAt: nowTs,
+                    expiresAt,
+                    updatedAt: nowTs
+                };
+
+                await set(ref(db, `admin_panel_requests/monthly_plan_requests/${requestId}`), subObj);
+                await set(ref(db, `stockos_pro/managers/${p.managerId}/plan_subscription`), subObj);
+
+                if (p.agentId) {
+                    const cycleMonth = new Date(nowTs).toISOString().slice(0, 7);
+                    const bonusKey = `RENEW_${cycleMonth}_${p.managerId}`;
+                    const bonusRef = ref(db, `stockos_pro/agents/${p.agentId}/referral_bonuses/${bonusKey}`);
+                    const already = await get(bonusRef);
+                    if (!already.exists()) {
+                        const bonusObj = {
+                            bonusId: bonusKey,
+                            agentId: p.agentId,
+                            agentReferralCode: p.agentReferralCode || p.agentId,
+                            managerId: p.managerId,
+                            managerName: p.managerName || 'Manager',
+                            shopName: p.shopName || '',
+                            amountBdt: AGENT_RENEWAL_BONUS_BDT,
+                            reason: `Monthly Renewal Bonus (${cycleMonth})`,
+                            status: 'approved',
+                            createdAt: nowTs
+                        };
+                        await set(bonusRef, bonusObj);
+                        await set(ref(db, `admin_panel_hierarchy/agents/${p.agentId}/bonuses/${bonusKey}`), bonusObj);
+                    }
+                }
+
+                Swal.fire({ icon: 'success', title: 'Approved', text: '30-day plan activated & agent ৳50 synced.', timer: 1200, showConfirmButton: false, customClass: { popup: 'admin-popup-1-f' } });
+            } catch (err) {
+                showFirebaseError('Payment Approval Failed', err);
+            }
+        };
+
+
+
+        window.adminRejectMonthlyPayment = async function(requestId) {
+            if (!await ensureAdminAuthReady()) return;
+            const p = window.AppState.monthlyPayments[requestId];
+            if (!p?.managerId) return;
+            const nowTs = Date.now();
+            try {
+                await update(ref(db, `admin_panel_requests/monthly_plan_requests/${requestId}`), { status: 'rejected', updatedAt: nowTs });
+                await update(ref(db, `stockos_pro/managers/${p.managerId}/plan_subscription`), { status: 'rejected', updatedAt: nowTs });
+            } catch (err) {
+                showFirebaseError('Reject Failed', err);
+            }
+        };
+
+
+
+        // =========================================================================
+        // admin-withdraws-6-a: AGENT WITHDRAW APPROVAL / CLEAR
+        // =========================================================================
+        function adminRenderWithdraws() {
+            const listEl = document.getElementById('admin-wd-list-6-c');
+            const badge = document.getElementById('admin-wd-badge-6-b');
+            if (!listEl) return;
+
+            const entries = Object.entries(window.AppState.withdrawRequests || {})
+                .map(([reqKey, val]) => ({ reqKey, ...(val || {}) }))
+                .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
+            const pending = entries.filter(w => String(w.status || 'pending').toLowerCase() === 'pending').length;
+            if (badge) badge.innerText = String(pending);
+
+            if (!entries.length) {
+                listEl.innerHTML = '<p class="text-center text-xs text-white/60 py-8">No withdraw requests.</p>';
+                return;
+            }
+
+            listEl.innerHTML = entries.map(w => {
+                const st = String(w.status || 'pending').toLowerCase();
+                const rKey = esc(w.requestId || w.reqKey);
+                return `
+                    <div class="admin-sub-1-c rounded-2xl p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2.5">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                ${w.agentDpUrl
+                                    ? `<img src="${esc(w.agentDpUrl)}" class="w-10 h-10 rounded-xl object-cover shrink-0">`
+                                    : `<div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">💸</div>`
+                                }
+                                <div class="min-w-0">
+                                    <p class="text-xs font-black text-white truncate">${esc(w.agentName || 'Agent')} • <span class="text-emerald-300 font-mono">৳${fmtBdt(w.amountBdt)}</span></p>
+                                    <p class="text-[10px] font-mono text-yellow-200 truncate">${esc(w.method || '')} • ${esc(w.receiveNumber || '')}</p>
+                                    <p class="text-[9px] text-white/65 truncate">${esc(w.agentId || '')} • ${esc(w.note || '')}</p>
+                                </div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded text-[9px] font-black uppercase shrink-0 ${st === 'cleared' || st === 'approved' ? 'bg-emerald-400 text-slate-950' : (st === 'pending' ? 'bg-amber-400 text-slate-950' : 'bg-red-600 text-white')}">${esc(st)}</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="adminDecideWithdraw('${rKey}','cleared')" class="py-1.5 rounded-xl bg-emerald-400 text-slate-950 text-[10px] font-black">✅ Mark Cleared</button>
+                            <button type="button" onclick="adminDecideWithdraw('${rKey}','rejected')" class="py-1.5 rounded-xl bg-red-600 text-white text-[10px] font-black">✕ Reject</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+
+
+        window.adminDecideWithdraw = async function(requestId, status) {
+            if (!await ensureAdminAuthReady()) return;
+            const w = window.AppState.withdrawRequests[requestId];
+            if (!w?.agentId) return;
+            const nowTs = Date.now();
+            try {
+                await update(ref(db, `admin_panel_requests/agent_withdraw_requests/${requestId}`), { status, updatedAt: nowTs });
+                await update(ref(db, `stockos_pro/agents/${w.agentId}/withdraw_requests/${requestId}`), { status, updatedAt: nowTs });
+            } catch (err) {
+                showFirebaseError('Withdraw Update Failed', err);
+            }
+        };
+
+
+
+        // =========================================================================
+        // admin-config-7-a: LIVE PAYMENT #, COUNTER MODE & BROADCAST BELL
+        // =========================================================================
+        window.adminSavePaymentNumber = async function() {
+            if (!await ensureAdminAuthReady()) return;
+            const number = String(document.getElementById('admin-pay-number-input-7-b')?.value || '').trim();
+            if (!number) return;
+            try {
+                await set(ref(db, 'system_config/monthly_plan_payment'), { number, updatedAt: Date.now() });
+                Swal.fire({ icon: 'success', title: 'Saved', text: `Live payment number: ${number}`, timer: 1100, showConfirmButton: false, customClass: { popup: 'admin-popup-1-f' } });
+            } catch (err) {
+                showFirebaseError('Save Number Failed', err);
+            }
+        };
+
+
+
+        window.adminSaveCounterConfig = async function() {
+            if (!await ensureAdminAuthReady()) return;
+            const mode = String(document.getElementById('admin-counter-mode-7-c')?.value || 'realtime');
+            const manualCount = Math.max(0, Number(document.getElementById('admin-counter-manual-7-d')?.value || 0));
+            const label = String(document.getElementById('admin-counter-label-7-e')?.value || 'Active Users').trim();
+            try {
+                await set(ref(db, 'system_config/agent_counter_mode'), { mode, manualCount, label, updatedAt: Date.now() });
+                Swal.fire({ icon: 'success', title: 'Updated', text: `Counter mode: ${mode.toUpperCase()}`, timer: 1100, showConfirmButton: false, customClass: { popup: 'admin-popup-1-f' } });
+            } catch (err) {
+                showFirebaseError('Counter Update Failed', err);
+            }
+        };
+
+
+
+        window.adminSendAgentNotification = async function() {
+            if (!await ensureAdminAuthReady()) return;
+            const title = String(document.getElementById('admin-notif-title-7-f')?.value || '').trim();
+            const message = String(document.getElementById('admin-notif-msg-7-g')?.value || '').trim();
+            if (!title || !message) return;
+            try {
+                await push(ref(db, 'admin_panel_notifications/agents'), { title, message, createdAt: Date.now() });
+                document.getElementById('admin-notif-title-7-f').value = '';
+                document.getElementById('admin-notif-msg-7-g').value = '';
+                Swal.fire({ icon: 'success', title: 'Broadcasted', text: 'Sent to all Agent bells.', timer: 1100, showConfirmButton: false, customClass: { popup: 'admin-popup-1-f' } });
+            } catch (err) {
+                showFirebaseError('Broadcast Failed', err);
+            }
+        };
+
+
+
+        onAuthStateChanged(auth, (user) => {
+            window.AppState.authUser = user || null;
+            const statusEl = document.getElementById('admin-header-status-1-b');
+            if (user && window.AppState.pendingPinUnlock) {
+                window.AppState.pendingPinUnlock = false;
+                openUnlockedWorkspace();
+                return;
+            }
+            if (window.AppState.unlocked && statusEl) {
+                statusEl.innerText = user
+                    ? `Unlocked • ${user.email || 'Google Auth'}`
+                    : 'Unlocked • Sign in Google for DB Sync';
+            }
+        });
+
+
+
+        window.addEventListener('online', () => syncNetworkUi());
+        window.addEventListener('offline', () => adminCheckNetworkAlert(true));
+        window.addEventListener('DOMContentLoaded', async () => {
+            syncNetworkUi();
+            try {
+                if (localStorage.getItem('stockos_admin_pending_unlock') === '1') {
+                    window.AppState.pendingPinUnlock = true;
+                }
+            } catch (e) {}
+
+            if (!isOnlineNow()) return;
+
+            try {
+                const res = await getRedirectResult(auth);
+                if (res?.user) {
+                    window.AppState.authUser = res.user;
+                    if (window.AppState.pendingPinUnlock) {
+                        window.AppState.pendingPinUnlock = false;
+                        openUnlockedWorkspace();
+                    }
+                }
+            } catch (err) {
+                try { localStorage.removeItem('stockos_admin_pending_unlock'); } catch (e) {}
+                showFirebaseError('Redirect Sign-In Failed', err);
+            }
+        });
+    </script>
+</body>
+</html>
